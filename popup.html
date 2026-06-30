@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <style>
+    :root { color-scheme: light dark; }
+    body {
+      width: 270px;
+      margin: 0;
+      padding: 14px;
+      font: 13px/1.4 -apple-system, system-ui, sans-serif;
+      background: #1d1d1f;
+      color: #f2f2f2;
+    }
+    h1 { font-size: 14px; margin: 0 0 2px; }
+    .host {
+      font-size: 11px; color: #9a9a9a; margin-bottom: 8px;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 9px 0;
+    }
+    .row + .row, .buttons { border-top: 1px solid #333; }
+    .buttons { padding-top: 10px; margin-top: 2px; }
+    .label { font-size: 13px; }
+    .hint { color: #9a9a9a; font-size: 11px; margin-top: 2px; }
+    button {
+      width: 100%; padding: 9px; margin-top: 8px;
+      border: 0; border-radius: 8px; cursor: pointer;
+      background: #4f8cff; color: #fff; font-size: 13px; font-weight: 600;
+    }
+    button.secondary { background: #3a3a3c; color: #f2f2f2; }
+    button:active { transform: translateY(1px); }
+    .switch { position: relative; width: 42px; height: 24px; flex: 0 0 auto; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; inset: 0; background: #555; border-radius: 24px; transition: .15s; }
+    .slider::before {
+      content: ""; position: absolute; height: 18px; width: 18px;
+      left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: .15s;
+    }
+    input:checked + .slider { background: #4f8cff; }
+    input:checked + .slider::before { transform: translateX(18px); }
+    kbd { background: #333; border-radius: 4px; padding: 1px 5px; font-size: 11px; }
+    .count { color: #4f8cff; font-size: 11px; }
+  </style>
+</head>
+<body>
+  <h1>RTL Flipper</h1>
+  <div class="host" id="host">—</div>
+
+  <div class="row">
+    <div>
+      <div class="label">Auto-detect Hebrew</div>
+      <div class="hint">Flip every Hebrew block <kbd>Alt+Shift+R</kbd></div>
+    </div>
+    <label class="switch"><input type="checkbox" id="auto" /><span class="slider"></span></label>
+  </div>
+
+  <div class="row">
+    <div>
+      <div class="label">Convert entire page</div>
+      <div class="hint">Flip all text blocks to RTL</div>
+    </div>
+    <label class="switch"><input type="checkbox" id="whole" /><span class="slider"></span></label>
+  </div>
+
+  <div class="buttons">
+    <button id="pick">Pick a section to flip <kbd>Alt+Shift+P</kbd></button>
+    <div class="hint" id="selinfo"></div>
+    <button id="reset" class="secondary">Reset this site</button>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
