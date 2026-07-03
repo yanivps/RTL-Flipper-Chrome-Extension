@@ -39,16 +39,24 @@ function makePng(size) {
     const dx = r - nx, dy = r - ny;
     return dx * dx + dy * dy <= r * r;
   };
+  // White left-pointing arrow (← = right-to-left), in normalized 0..1 coords.
+  const arrow = (gx, gy) => {
+    const dy = Math.abs(gy - 0.5);
+    const shaft = gx >= 0.34 && gx <= 0.78 && dy <= 0.085;
+    const head = gx >= 0.18 && gx <= 0.46 && dy <= 0.26 * ((gx - 0.18) / (0.46 - 0.18));
+    return shaft || head;
+  };
   const raw = Buffer.alloc((size * 4 + 1) * size);
   let o = 0;
   for (let y = 0; y < size; y++) {
     raw[o++] = 0; // filter: none
     for (let x = 0; x < size; x++) {
-      const on = inside(x, y);
-      raw[o++] = on ? COLOR[0] : 0;
-      raw[o++] = on ? COLOR[1] : 0;
-      raw[o++] = on ? COLOR[2] : 0;
-      raw[o++] = on ? 255 : 0;
+      if (!inside(x, y)) { o += 4; continue; } // transparent outside rounded rect
+      const white = arrow((x + 0.5) / size, (y + 0.5) / size);
+      raw[o++] = white ? 255 : COLOR[0];
+      raw[o++] = white ? 255 : COLOR[1];
+      raw[o++] = white ? 255 : COLOR[2];
+      raw[o++] = 255;
     }
   }
   const ihdr = Buffer.alloc(13);

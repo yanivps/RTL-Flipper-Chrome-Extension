@@ -20,12 +20,22 @@
   style.id = 'rtl-ext-style';
   const M = '.' + RTL_CLASS + ' ';
   style.textContent =
-    '.' + RTL_CLASS + '{direction:rtl !important;text-align:right !important;unicode-bidi:plaintext;}' +
-    // Keep formulas / code / sub-sup as isolated LTR runs so e.g. H⁺ doesn't
-    // reorder into ⁺H inside an RTL block.
+    // Force RTL base direction (not `plaintext`, which would derive base from the
+    // first strong char — a leading Latin word like "pH" would wrongly flip the
+    // whole line to LTR). Embedded Latin runs stay readable via the bidi algorithm.
+    '.' + RTL_CLASS + '{direction:rtl !important;text-align:right !important;}' +
+    // Keep formulas / code / sub-sup as LTR runs so e.g. H⁺ doesn't reorder into
+    // ⁺H inside an RTL block. `embed` (not `isolate`): a superscript sits right
+    // after a bare Latin letter (H<sup>+</sup>) — isolate would treat the sup as a
+    // standalone neutral object and float it to the RTL (left) side, splitting it
+    // from the H. embed keeps both at the same LTR level, contiguous.
     [M + '.katex', M + '.katex-display', M + 'code', M + 'kbd', M + 'samp',
      M + 'var', M + 'sub', M + 'sup', M + 'mjx-container', M + '.MathJax'].join(',') +
-    '{direction:ltr !important;unicode-bidi:isolate !important;}' +
+    '{direction:ltr !important;unicode-bidi:embed !important;}' +
+    // Wrapper for plain-text scientific clusters (H⁺, HCO₃⁻, CO₂). isolate here is
+    // correct: the whole cluster is inside the span, so it renders as one self-
+    // contained LTR unit positioned at its logical spot in the RTL line.
+    '.rtl-ext-ltr{direction:ltr !important;unicode-bidi:isolate !important;}' +
     '.rtl-ext-pick-hover{outline:2px solid #4f8cff !important;outline-offset:1px !important;cursor:crosshair !important;background:rgba(79,140,255,.08) !important;}';
   (document.head || document.documentElement).appendChild(style);
 
@@ -36,6 +46,49 @@
   // flip the actual paragraph and not its giant container.
   const isLeafBlock = (el) => !el.querySelector(NESTED_BLOCK);
   const flip = (el) => { if (el && el.classList && !el.classList.contains(RTL_CLASS)) el.classList.add(RTL_CLASS); };
+
+  // Latin clusters that carry a super/subscript sign (H⁺, HCO₃⁻, CO₂, H₂CO₃) are
+  // plain text — the sign char is bidi-neutral, so in an RTL block it floats to the
+  // wrong side. CSS can't target characters, so wrap each such cluster in an
+  // isolated-LTR span. Plain words (pH, ppm) already read fine and are left alone.
+  const SUP = '°²³¹⁰-₟'; // ° ² ³ ¹ + super/subscript block
+  const CLUSTER = new RegExp('[A-Za-z][A-Za-z0-9' + SUP + ']*', 'g');
+  const HAS_SUP = new RegExp('[' + SUP + ']');
+  const SKIP_WRAP = '.rtl-ext-ltr, code, kbd, samp, .katex, mjx-container, .MathJax, script, style';
+
+  function wrapLatin(block) {
+    if (!block || !block.textContent || !HAS_SUP.test(block.textContent)) return;
+    const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        if (!node.nodeValue || !HAS_SUP.test(node.nodeValue)) return NodeFilter.FILTER_REJECT;
+        const p = node.parentElement;
+        if (p && p.closest && p.closest(SKIP_WRAP)) return NodeFilter.FILTER_REJECT;
+        return NodeFilter.FILTER_ACCEPT;
+      },
+    });
+    const targets = [];
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) targets.push(n);
+    targets.forEach((node) => {
+      const text = node.nodeValue;
+      const frag = document.createDocumentFragment();
+      let last = 0, m, wrapped = false;
+      CLUSTER.lastIndex = 0;
+      while ((m = CLUSTER.exec(text))) {
+        if (!HAS_SUP.test(m[0])) continue; // plain word — leave in place
+        if (m.index > last) frag.appendChild(document.createTextNode(text.slice(last, m.index)));
+        const span = document.createElement('span');
+        span.className = 'rtl-ext-ltr';
+        span.textContent = m[0];
+        frag.appendChild(span);
+        last = m.index + m[0].length;
+        wrapped = true;
+      }
+      if (!wrapped) return;
+      if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
+      try { node.parentNode.replaceChild(frag, node); } catch (_e) { /* node detached mid-stream */ }
+    });
+  }
+
   // Flip the element, plus its list ancestors so the marker (1. 2. 3.) moves to
   // the right side too — markers follow the <li>/<ol> direction, not the inner block.
   const flipWithContext = (el) => {
@@ -44,6 +97,7 @@
       flip(el.closest('li'));
       flip(el.closest('ol, ul'));
     }
+    wrapLatin(el);
   };
 
   // Structural, content-independent selector so the same section can be found

@@ -12,7 +12,7 @@ Everything is **saved per website** and re-applied automatically every time you 
 - **Keyboard shortcuts** — `Alt+Shift+R` toggle auto, `Alt+Shift+P` enter picker. `Esc` cancels the picker.
 - **Reset this site** — clears all saved settings/sections for the current site.
 
-Auto-detect and saved sections stack: if auto is on, Hebrew flips regardless of what you picked. Only the innermost text block is flipped (not huge wrapper containers), so layout stays intact. Mixed Hebrew/English lines use `unicode-bidi: plaintext` so each line picks its own direction.
+Auto-detect and saved sections stack: if auto is on, Hebrew flips regardless of what you picked. Only the innermost text block is flipped (not huge wrapper containers), so layout stays intact. Flipped blocks get a forced RTL base direction (so a line starting with a Latin word like `pH` still reads right-to-left), while inline Latin/formula runs stay correctly ordered via the bidi algorithm.
 
 ### How persistence works
 
